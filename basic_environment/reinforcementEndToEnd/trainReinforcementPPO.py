@@ -12,7 +12,7 @@ import torch
 
 def make_env(rank):
     def _init():
-        env = GridEnvironment(num_obstacles=6)
+        env = GridEnvironment(num_obstacles=9)
         return env
 
     return _init
@@ -27,13 +27,13 @@ if __name__ == "__main__":
 
     # Set up the bucket (google cloud storage)
     # Define the bucket name
-    bucket_name = 'adlr_bucket'
+    bucket_name = 'test_bucket_samuelzeitler2000'
     # Initialize a storage client
     storage_client = storage.Client()
     # Get the bucket object
     bucket = storage_client.get_bucket(bucket_name)
 
-    num_cpu = 8  # Number of processes to use
+    num_cpu = 4  # Number of processes to use
 
     # Create the vectorized environment
     env = SubprocVecEnv([make_env(i) for i in range(num_cpu)])
