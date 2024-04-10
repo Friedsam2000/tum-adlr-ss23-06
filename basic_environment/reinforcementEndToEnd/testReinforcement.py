@@ -11,7 +11,7 @@ logging.basicConfig(level=logging.INFO)
 
 # Set up the Bucket (google cloud storage)
 # Define the bucket name
-bucket_name = 'adlr_bucket'
+bucket_name = 'test_bucket_samuelzeitler2000'
 model_directory = "basic_environment/reinforcementEndToEnd/models/DQN_0_0"
 
 # Define the local download path
@@ -68,7 +68,7 @@ model = DQN.load(f"{local_path}/{local_filename}", custom_objects=custom_objects
 # Rest of the code remains the same
 
 # Create the environment
-env = GridEnvironment(num_obstacles=6)
+env = GridEnvironment(num_obstacles=9)
 
 # Print the network architecture
 print(model.policy)
