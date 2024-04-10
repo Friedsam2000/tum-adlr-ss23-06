@@ -1,10 +1,12 @@
-import subprocess
-from stable_baselines3 import DQN
+from CustomFeatureExtractor import CustomFeatureExtractor
+import sys
+sys.path.append("..")
 from environments.GridEnvironment import GridEnvironment
 import os
+from stable_baselines3 import DQN
 import logging
+import subprocess
 import time
-from CustomFeatureExtractor import CustomFeatureExtractor
 
 logging.basicConfig(level=logging.INFO)
 
