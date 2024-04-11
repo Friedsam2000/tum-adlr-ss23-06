@@ -3,7 +3,7 @@ import sys
 sys.path.append("..")
 from environments.GridEnvironment import GridEnvironment
 import os
-from stable_baselines3 import DQN
+from stable_baselines3 import DQN, PPO
 import logging
 import subprocess
 import time
@@ -14,7 +14,7 @@ logging.basicConfig(level=logging.INFO)
 # Set up the Bucket (google cloud storage)
 # Define the bucket name
 bucket_name = 'test_bucket_samuelzeitler2000'
-model_directory = "basic_environment/reinforcementEndToEnd/models/DQN_2_0"
+model_directory = "basic_environment/reinforcementEndToEnd/models/PPO_3_0"
 
 # Define the local download path
 local_path = "models_from_bucket"
@@ -65,7 +65,7 @@ else:
 
 # Load the model
 custom_objects = {"lr_schedule": lambda _: 0.0, "clip_range": lambda _: 0.0, "features_extractor_class": CustomFeatureExtractor}
-model = DQN.load(f"{local_path}/{local_filename}", custom_objects=custom_objects, verbose=1)
+model = PPO.load(f"{local_path}/{local_filename}", custom_objects=custom_objects, verbose=1)
 
 # Rest of the code remains the same
 
@@ -91,7 +91,7 @@ while episodes < num_episodes:
     action, _states = model.predict(obs, deterministic=True)
     obs, reward, terminated, truncated, info = env.step(action)
 
-    #env.render()
+    env.render()
     if terminated:
         if reward == 1:
             goals_reached += 1
