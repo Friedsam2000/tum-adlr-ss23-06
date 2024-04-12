@@ -53,7 +53,10 @@ if __name__ == "__main__":
     logs_folders = os.listdir("logs")
     policy_kwargs = dict(features_extractor_class=CustomFeatureExtractor)
 
-    model = PPO("MlpPolicy", env, policy_kwargs=policy_kwargs, verbose=1, tensorboard_log="logs", device=device, learning_rate=3e-5, n_steps=1024)
+    model = PPO("MlpPolicy", env, policy_kwargs=policy_kwargs, verbose=1, tensorboard_log="logs",
+                device=device, learning_rate=2e-4, n_steps=2048, batch_size=64, n_epochs=15,
+                gamma=0.99, gae_lambda=0.95, clip_range=0.2, ent_coef=0.01, vf_coef=0.5,
+                max_grad_norm=0.5, use_sde=False, sde_sample_freq=-1, target_kl=None)
 
     if not os.path.exists(f"models/PPO_{len(logs_folders)}_0"):
         os.makedirs(f"models/PPO_{len(logs_folders)}_0")
