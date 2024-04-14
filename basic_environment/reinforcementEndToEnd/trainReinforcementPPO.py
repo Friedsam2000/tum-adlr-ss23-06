@@ -12,9 +12,13 @@ from CustomFeatureExtractor import CustomFeatureExtractor
 
 sys.path.append("..")
 
-def make_env(rank):
+def make_env(rank, logs_dir):
     def _init():
         env = GridEnvironment(num_obstacles=9)
+        # Create a unique log directory for each environment
+        env_log_dir = os.path.join(logs_dir, f"env_{rank}")
+        ensure_directory(env_log_dir)
+        env = Monitor(env, env_log_dir)
         return env
     return _init
 
@@ -86,8 +90,7 @@ if __name__ == "__main__":
             print(f"Saving model with new best reward mean {reward_mean}")
             model_path = f"{models_dir}/{model.num_timesteps}.zip"
             model.save(model_path)
-            blob = bucket.blob(
-                f"basic_environment/reinforcementEndToEnd/models/PPO_{len(logs_folders)}_0/{model.num_timesteps}.zip")
+            blob = bucket.blob(f"basic_environment/reinforcementEndToEnd/models/PPO_{len(logs_folders)}_0/{model.num_timesteps}.zip")
             upload_to_gcs(blob, model_path)
             os.remove(model_path)  # Optionally delete the model locally
 
