@@ -1,14 +1,15 @@
 import numpy as np
-from CustomFeatureExtractor import CustomFeatureExtractor
-import sys
-sys.path.append("..")
-from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
-from environments.GridEnvironment import GridEnvironment
 import os
+import sys
+import time
+import torch
 from google.cloud import storage
 from stable_baselines3 import PPO
-import torch
-import time
+from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
+from environments.GridEnvironment import GridEnvironment
+from CustomFeatureExtractor import CustomFeatureExtractor
+
+sys.path.append("..")
 
 def make_env(rank):
     def _init():
@@ -33,6 +34,18 @@ def ensure_directory(path):
     if not os.path.exists(path):
         os.makedirs(path)
 
+def get_latest_log(logs_dir):
+    try:
+        logs = sorted(os.listdir(logs_dir), key=lambda f: int(''.join(filter(str.isdigit, f))))
+        if logs:
+            return logs[-1]
+        else:
+            print(f"No logs to upload from {logs_dir}.")
+            return None
+    except Exception as e:
+        print(f"Error accessing logs from {logs_dir}: {e}")
+        return None
+
 if __name__ == "__main__":
     print("GPU is available: ", torch.cuda.is_available())
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -49,7 +62,7 @@ if __name__ == "__main__":
 
     logs_folders = os.listdir("logs")
     policy_kwargs = dict(features_extractor_class=CustomFeatureExtractor)
-    model = PPO("MlpPolicy", env, policy_kwargs=policy_kwargs)
+    model = PPO("MlpPolicy", env, policy_kwargs=policy_kwargs, verbose=1)
 
     logs_dir = f"logs/PPO_{len(logs_folders)}_0"
     models_dir = f"models/PPO_{len(logs_folders)}_0"
@@ -69,13 +82,11 @@ if __name__ == "__main__":
             print(f"Saving model with new best reward mean {reward_mean}")
             model_path = f"{models_dir}/{model.num_timesteps}.zip"
             model.save(model_path)
-
             blob = bucket.blob(f"basic_environment/reinforcementEndToEnd/models/PPO_{len(logs_folders)}_0/{model.num_timesteps}.zip")
             upload_to_gcs(blob, model_path)
             os.remove(model_path)  # Optionally delete the model locally
 
-        # Ensure logs directory is up to date
-        logs = sorted(os.listdir(logs_dir), key=lambda f: int(''.join(filter(str.isdigit, f))))
-        latest_log = logs[-1]
-        blob = bucket.blob(f"basic_environment/reinforcementEndToEnd/logs/PPO_{len(logs_folders)}_0/{latest_log}")
-        upload_to_gcs(blob, os.path.join(logs_dir, latest_log))
+        latest_log = get_latest_log(logs_dir)
+        if latest_log:
+            blob = bucket.blob(f"basic_environment/reinforcementEndToEnd/logs/PPO_{len(logs_folders)}_0/{latest_log}")
+            upload_to_gcs(blob, os.path.join(logs_dir, latest_log))
