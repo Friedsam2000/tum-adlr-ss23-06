@@ -12,10 +12,9 @@ from CustomFeatureExtractor import CustomFeatureExtractor
 
 sys.path.append("..")
 
-def make_env(rank, logs_dir):
+def make_env(rank):
     def _init():
         env = GridEnvironment(num_obstacles=9)
-        env = Monitor(env, os.path.join(logs_dir, f"env_{rank}"))
         return env
     return _init
 
