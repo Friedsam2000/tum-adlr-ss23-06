@@ -78,15 +78,17 @@ if __name__ == "__main__":
     MAX_TIMESTEPS = 100000000
 
     while model.num_timesteps < MAX_TIMESTEPS:
-        model.learn(total_timesteps=TIMESTEPS_PER_SAVE, reset_num_timesteps=False, tb_log_name=f"PPO_{len(logs_folders)}")
-        reward_mean = np.mean([ep['r'] for ep in list(model.ep_info_buffer)[-100:])
+        model.learn(total_timesteps=TIMESTEPS_PER_SAVE, reset_num_timesteps=False,
+                    tb_log_name=f"PPO_{len(logs_folders)}")
+        reward_mean = np.mean([ep['r'] for ep in list(model.ep_info_buffer)[-100:]])
 
         if reward_mean > best_reward:
             best_reward = reward_mean
             print(f"Saving model with new best reward mean {reward_mean}")
             model_path = f"{models_dir}/{model.num_timesteps}.zip"
             model.save(model_path)
-            blob = bucket.blob(f"basic_environment/reinforcementEndToEnd/models/PPO_{len(logs_folders)}_0/{model.num_timesteps}.zip")
+            blob = bucket.blob(
+                f"basic_environment/reinforcementEndToEnd/models/PPO_{len(logs_folders)}_0/{model.num_timesteps}.zip")
             upload_to_gcs(blob, model_path)
             os.remove(model_path)  # Optionally delete the model locally
 
