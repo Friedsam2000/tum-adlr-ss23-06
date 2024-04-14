@@ -49,7 +49,12 @@ if __name__ == "__main__":
     log_dir = f"logs/PPO_{len(logs_folders)}_0"
     os.makedirs(log_dir, exist_ok=True)  # Ensure the directory exists
 
-    model = PPO("MlpPolicy", env, features_extractor_class=CustomFeatureExtractor)
+    # Define the policy kwargs
+    policy_kwargs = dict(
+        features_extractor_class=CustomFeatureExtractor,
+    )
+
+    model = PPO("MlpPolicy", env, policy_kwargs=policy_kwargs, verbose=1, tensorboard_log="logs", device=device)
 
     best_reward = -np.inf
     TIMESTEPS_PER_SAVE = 50000
