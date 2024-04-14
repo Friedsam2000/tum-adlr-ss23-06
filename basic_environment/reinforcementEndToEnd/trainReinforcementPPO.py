@@ -37,7 +37,7 @@ if __name__ == "__main__":
     storage_client = storage.Client()
     bucket = storage_client.get_bucket(bucket_name)
 
-    num_cpu = 4
+    num_cpu = 8
 
     env = SubprocVecEnv([make_env(i) for i in range(num_cpu)])
     env = VecMonitor(env)
