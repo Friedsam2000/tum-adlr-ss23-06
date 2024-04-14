@@ -6,14 +6,16 @@ import torch
 from google.cloud import storage
 from stable_baselines3 import PPO
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
+from stable_baselines3.common.monitor import Monitor
 from environments.GridEnvironment import GridEnvironment
 from CustomFeatureExtractor import CustomFeatureExtractor
 
 sys.path.append("..")
 
-def make_env(rank):
+def make_env(rank, logs_dir):
     def _init():
         env = GridEnvironment(num_obstacles=9)
+        env = Monitor(env, os.path.join(logs_dir, f"env_{rank}"))
         return env
     return _init
 
@@ -36,8 +38,9 @@ def ensure_directory(path):
 
 def get_latest_log(logs_dir):
     try:
-        logs = sorted(os.listdir(logs_dir), key=lambda f: int(''.join(filter(str.isdigit, f))))
+        logs = sorted([f for f in os.listdir(logs_dir) if "tfevents" in f], key=lambda x: os.path.getmtime(os.path.join(logs_dir, x)))
         if logs:
+            print(f"Latest log to upload: {logs[-1]}")
             return logs[-1]
         else:
             print(f"No logs to upload from {logs_dir}.")
@@ -54,20 +57,21 @@ if __name__ == "__main__":
     bucket = storage_client.get_bucket(bucket_name)
     num_cpu = 8
 
-    env = SubprocVecEnv([make_env(i) for i in range(num_cpu)])
-    env = VecMonitor(env)
-
     ensure_directory("logs")
     ensure_directory("models")
 
     logs_folders = os.listdir("logs")
-    policy_kwargs = dict(features_extractor_class=CustomFeatureExtractor)
-    model = PPO("MlpPolicy", env, policy_kwargs=policy_kwargs, verbose=1)
-
     logs_dir = f"logs/PPO_{len(logs_folders)}_0"
     models_dir = f"models/PPO_{len(logs_folders)}_0"
     ensure_directory(logs_dir)
     ensure_directory(models_dir)
+
+    envs = [make_env(i, logs_dir) for i in range(num_cpu)]
+    env = SubprocVecEnv(envs)
+    env = VecMonitor(env, filename=os.path.join(logs_dir, "monitor.csv"))
+
+    policy_kwargs = dict(features_extractor_class=CustomFeatureExtractor)
+    model = PPO("MlpPolicy", env, policy_kwargs=policy_kwargs, verbose=1)
 
     best_reward = -np.inf
     TIMESTEPS_PER_SAVE = 30000
@@ -75,7 +79,7 @@ if __name__ == "__main__":
 
     while model.num_timesteps < MAX_TIMESTEPS:
         model.learn(total_timesteps=TIMESTEPS_PER_SAVE, reset_num_timesteps=False, tb_log_name=f"PPO_{len(logs_folders)}")
-        reward_mean = np.mean([ep['r'] for ep in list(model.ep_info_buffer)[-100:]])
+        reward_mean = np.mean([ep['r'] for ep in list(model.ep_info_buffer)[-100:])
 
         if reward_mean > best_reward:
             best_reward = reward_mean
