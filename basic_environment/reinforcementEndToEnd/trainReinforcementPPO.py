@@ -24,39 +24,37 @@ def upload_to_gcs(blob, filename, max_retries=5, timeout=300):
             print(f"Uploaded {filename} to GCS successfully.")
             return
         except Exception as e:
+            print(f"Attempt {attempt+1} failed with error: {str(e)}")
             attempt += 1
-            print(f"Attempt {attempt} failed with error: {str(e)}")
             time.sleep(5)  # Wait for 5 seconds before retrying
     raise Exception(f"All retries failed for uploading {filename}.")
 
-if __name__ == "__main__":
+def ensure_directory(path):
+    if not os.path.exists(path):
+        os.makedirs(path)
 
-    # Set up the GPU or use the CPU
+if __name__ == "__main__":
     print("GPU is available: ", torch.cuda.is_available())
     device = "cuda" if torch.cuda.is_available() else "cpu"
-
-    # Set up the bucket (google cloud storage)
     bucket_name = 'test_bucket_samuelzeitler2000'
     storage_client = storage.Client()
     bucket = storage_client.get_bucket(bucket_name)
-
-    num_cpu = 8  # Number of processes to use
+    num_cpu = 8
 
     env = SubprocVecEnv([make_env(i) for i in range(num_cpu)])
     env = VecMonitor(env)
 
-    if not os.path.exists("logs"):
-        os.makedirs("logs")
-    if not os.path.exists("models"):
-        os.makedirs("models")
+    ensure_directory("logs")
+    ensure_directory("models")
 
     logs_folders = os.listdir("logs")
     policy_kwargs = dict(features_extractor_class=CustomFeatureExtractor)
-
     model = PPO("MlpPolicy", env, policy_kwargs=policy_kwargs)
 
-    if not os.path.exists(f"models/PPO_{len(logs_folders)}_0"):
-        os.makedirs(f"models/PPO_{len(logs_folders)}_0")
+    logs_dir = f"logs/PPO_{len(logs_folders)}_0"
+    models_dir = f"models/PPO_{len(logs_folders)}_0"
+    ensure_directory(logs_dir)
+    ensure_directory(models_dir)
 
     best_reward = -np.inf
     TIMESTEPS_PER_SAVE = 50000
@@ -69,17 +67,15 @@ if __name__ == "__main__":
         if reward_mean > best_reward:
             best_reward = reward_mean
             print(f"Saving model with new best reward mean {reward_mean}")
-            model.save(f"models/PPO_{len(logs_folders)}_0/{model.num_timesteps}")
-            model_path = f"models/PPO_{len(logs_folders)}_0/{model.num_timesteps}.zip"
+            model_path = f"{models_dir}/{model.num_timesteps}.zip"
+            model.save(model_path)
 
             blob = bucket.blob(f"basic_environment/reinforcementEndToEnd/models/PPO_{len(logs_folders)}_0/{model.num_timesteps}.zip")
             upload_to_gcs(blob, model_path)
+            os.remove(model_path)  # Optionally delete the model locally
 
-            # Optionally delete the model locally
-            os.remove(model_path)
-
-        logs = os.listdir(f"logs/PPO_{len(logs_folders)}_0")
-        logs.sort(key=lambda f: int(''.join(filter(str.isdigit, f))))
+        # Ensure logs directory is up to date
+        logs = sorted(os.listdir(logs_dir), key=lambda f: int(''.join(filter(str.isdigit, f))))
         latest_log = logs[-1]
         blob = bucket.blob(f"basic_environment/reinforcementEndToEnd/logs/PPO_{len(logs_folders)}_0/{latest_log}")
-        upload_to_gcs(blob, f"logs/PPO_{len(logs_folders)}_0/{latest_log}")
+        upload_to_gcs(blob, os.path.join(logs_dir, latest_log))
