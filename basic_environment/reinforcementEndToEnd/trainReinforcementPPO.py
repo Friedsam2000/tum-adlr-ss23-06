@@ -57,7 +57,7 @@ if __name__ == "__main__":
     ensure_directory(models_dir)
 
     best_reward = -np.inf
-    TIMESTEPS_PER_SAVE = 50000
+    TIMESTEPS_PER_SAVE = 30000
     MAX_TIMESTEPS = 100000000
 
     while model.num_timesteps < MAX_TIMESTEPS:
