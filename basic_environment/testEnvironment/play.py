@@ -4,8 +4,6 @@ from environments.FeatureExtractedEnv import GridEnvironment
 import cv2
 import numpy as np
 import torch
-import time  # Import the time module
-
 
 env = GridEnvironment(num_obstacles=9)
 
@@ -27,12 +25,7 @@ while True:
 
     # Inside the while loop:
 
-    start_time = time.time()  # Start time before the step
     obs, reward, terminated, truncated, info = env.step(action)
-    end_time = time.time()  # End time after the step
-
-    print(f"Step execution time: {end_time - start_time:.6f} seconds")  # Print the time taken for the step
-
     # frame_info = env.get_current_frame_info()
 
     # Extracting the obstacle grid and position from the observation
