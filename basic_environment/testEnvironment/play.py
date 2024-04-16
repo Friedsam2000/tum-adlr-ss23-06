@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 import torch
 
-env = GridEnvironment(num_obstacles=9)
+env = GridEnvironment()
 
 observation, _ = env.reset()  # Modified to account for the reset method returning a tuple of (obs, info)
 env.render()
