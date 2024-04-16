@@ -12,8 +12,8 @@ class CustomFeatureExtractor(BaseFeaturesExtractor):
 
         # Assume input has shape (img_size, img_size, 12)
         self.cnn = nn.Sequential(
-            nn.Conv2d(12, 32, kernel_size=2, stride=1, padding=1),
-            # nn.Conv2d(observation_space.shape[0], 32, kernel_size=2, stride=1, padding=1),
+            #nn.Conv2d(12, 32, kernel_size=2, stride=1, padding=1),
+            nn.Conv2d(observation_space.shape[0], 32, kernel_size=2, stride=1, padding=1),
             nn.BatchNorm2d(32),
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
