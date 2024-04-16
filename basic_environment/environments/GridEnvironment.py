@@ -4,7 +4,7 @@ import cv2
 import gymnasium
 from gymnasium import spaces
 from utility.CheckGoalReachable import a_star_search
-from .Obstacle import Obstacle
+from environments.Obstacle import Obstacle
 import random
 
 
@@ -13,8 +13,8 @@ class GridEnvironment(gymnasium.Env):
     metadata = {'render.modes': ['human']}
     action_space = spaces.Discrete(4)
 
-    def __init__(self, grid_size=(24, 24), img_size=(96, 96), render_size=(480, 480), num_last_agent_pos=100,
-                 draw_last_agent_pos_in_obs=False, num_frames_to_stack=4, grey_scale=False, render_greyscale=False,
+    def __init__(self, grid_size=(24, 24), img_size=(24, 24), render_size=(480, 480), num_last_agent_pos=100,
+                 draw_last_agent_pos_in_obs=False, num_frames_to_stack=3, grey_scale=True, render_greyscale=True,
                  num_obstacles=9, size_grid_frame_info=0):
         super().__init__()
         self.render_greyscale = render_greyscale
@@ -155,7 +155,7 @@ class GridEnvironment(gymnasium.Env):
 
         # Display the image
         cv2.imshow('image', display_img)
-        cv2.waitKey(80)
+        cv2.waitKey(130)
 
     def close(self):
         cv2.destroyAllWindows()
@@ -192,7 +192,7 @@ class GridEnvironment(gymnasium.Env):
 
     def convertGreyscale(self, stacked_frames):
         # Assuming the input is 96x96x12, split the frames into 4 frames each having 3 color channels
-        color_frames = np.split(stacked_frames, 4, axis=2)
+        color_frames = np.split(stacked_frames, self.num_frames_to_stack, axis=2)
 
         # Initialize an empty list for the greyscale frames
         greyscale_frames = []
