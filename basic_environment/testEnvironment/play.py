@@ -1,9 +1,9 @@
 import sys
 sys.path.insert(0, 'environments')
-from environments.FeatureExtractedEnv import GridEnvironment
+from environments.GridEnvironment import GridEnvironment
+
 import cv2
-import numpy as np
-import torch
+
 
 env = GridEnvironment()
 

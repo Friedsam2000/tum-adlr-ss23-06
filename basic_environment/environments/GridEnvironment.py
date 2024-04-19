@@ -1,22 +1,22 @@
-from collections import deque
 import numpy as np
 import cv2
 import gymnasium
 from gymnasium import spaces
+from collections import deque
 from utility.CheckGoalReachable import a_star_search
 from .Obstacle import Obstacle
 import random
 
-
 class GridEnvironment(gymnasium.Env):
-    """Custom Environment that follows gym interface"""
+    """Custom Environment that follows gym interface, now with static obstacle control"""
     metadata = {'render.modes': ['human']}
     action_space = spaces.Discrete(4)
 
-    def __init__(self, grid_size=(24, 24), img_size=(96, 96), render_size=(480, 480), num_last_agent_pos=100,
-                 draw_last_agent_pos_in_obs=False, num_frames_to_stack=4, grey_scale=True, render_greyscale=True,
-                 num_obstacles=9, size_grid_frame_info=0):
+    def __init__(self, grid_size=(24, 24), img_size=(96, 96), render_size=(480, 480), num_last_agent_pos=0,
+                 draw_last_agent_pos_in_obs=False, num_frames_to_stack=1, grey_scale=True, render_greyscale=True,
+                 num_obstacles=9, size_grid_frame_info=0, static=True):
         super().__init__()
+        self.static = static
         self.render_greyscale = render_greyscale
         self.grey_scale = grey_scale
         self.num_frames_to_stack = num_frames_to_stack
@@ -24,9 +24,7 @@ class GridEnvironment(gymnasium.Env):
         self._assert_sizes(grid_size, img_size, render_size)
         self.draw_last_agent_pos_in_obs = draw_last_agent_pos_in_obs
         self.num_obstacles = num_obstacles
-
         self.size_grid_frame_info = size_grid_frame_info
-
         self.num_last_agent_pos = num_last_agent_pos
         self.grid_size = grid_size
         self.img_size = img_size
@@ -41,7 +39,6 @@ class GridEnvironment(gymnasium.Env):
                                                 dtype=np.uint8)
 
     def reset(self, seed=None):
-        # Reset the environment and optionally set the random seed
         if seed is not None:
             np.random.seed(seed)
 
@@ -50,17 +47,42 @@ class GridEnvironment(gymnasium.Env):
 
         # define last distance to goal
         self.old_dist = np.linalg.norm(np.array(self.agent_position) - np.array(self.goal_position))
-
-        # define step counter and timeout as 6 times the manhattan distance between agent and goal
         self.steps = 0
-        self.timeout = 6 * (abs(self.agent_position[0] - self.goal_position[0]) + abs(
-            self.agent_position[1] - self.goal_position[1])) + 1
+        self.timeout = 6 * (abs(self.agent_position[0] - self.goal_position[0]) +
+                            abs(self.agent_position[1] - self.goal_position[1])) + 1
 
         # Reset the frame stack with four identical frames
         for _ in range(self.num_frames_to_stack):
             stacked_frames = self.getImg()
 
+        if self.static and not self._check_goal_reachable(self.goal_position, self.agent_position, self.obstacle_positions):
+            return self.reset(seed=seed)  # Reset until a valid configuration is found
+
         return self._getObservation(), {}
+
+    def _move_obstacles(self):
+        if not self.static:
+            for obstacle in self.obstacles:
+                obstacle.move(self.grid_size)
+
+    def _spawn_obstacles(self):
+        shapes = [np.array([[1, 1], [1, 0]]), np.array([[1]]), np.array([[1, 1, 1, 1]]), np.array([[1], [1], [1], [1]]),
+                  np.array([[1, 1], [1, 1]]), np.array([[1, 0, 1], [0, 1, 0], [1, 0, 1]]),
+                  np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]])]
+        self.obstacles = []
+        num_obstacles = self.num_obstacles
+        for _ in range(num_obstacles):
+            shape = random.choice(shapes)
+            obstacle_positions = self._generate_obstacle_block(shape)
+            is_moving = not self.static and not any(
+                abs(pos[0] - self.agent_position[0]) < 2 and abs(pos[1] - self.agent_position[1]) < 3
+                for pos in obstacle_positions
+            )
+            direction = np.random.choice([0, 1, 2, 3]) if is_moving else None
+            self.obstacles.append(Obstacle(obstacle_positions, shape, is_moving, direction))
+        self.obstacle_positions = [position for obstacle in self.obstacles for position in obstacle.positions]
+
+
 
     def step(self, action):
         self.steps += 1
@@ -191,8 +213,7 @@ class GridEnvironment(gymnasium.Env):
         return stacked_frames
 
     def convertGreyscale(self, stacked_frames):
-        # Assuming the input is 96x96x12, split the frames into 4 frames each having 3 color channels
-        color_frames = np.split(stacked_frames, 4, axis=2)
+        color_frames = np.split(stacked_frames, self.num_frames_to_stack, axis=2)
 
         # Initialize an empty list for the greyscale frames
         greyscale_frames = []
@@ -252,45 +273,6 @@ class GridEnvironment(gymnasium.Env):
         while self.goal_position == self.agent_position:
             self.goal_position = [np.random.randint(0, self.grid_size[0]), np.random.randint(0, self.grid_size[1])]
 
-    def _spawn_obstacles(self):
-        # Define various obstacle shapes as 2D binary matrices
-        shapes = [
-            np.array([[1, 1], [1, 0]]),  # L shape
-            np.array([[1]]),  # Single cell
-            np.array([[1, 1, 1, 1]]),  # Straight line in x direction
-            np.array([[1], [1], [1], [1]]),  # Straight line in y direction
-            np.array([[1, 1], [1, 1]]),  # 2x2 square
-            np.array([[1, 0, 1], [0, 1, 0], [1, 0, 1]]),  # Diamond shape
-            np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]])  # Diagonal line
-        ]
-        goal_is_reachable = False
-        while not goal_is_reachable:
-            self.obstacles = []  # Clear any existing obstacles
-
-            # Choose a random number of obstacles to generate
-            num_obstacles = self.num_obstacles
-
-            for _ in range(num_obstacles):
-                # Randomly select a shape for this obstacle
-                shape = random.choice(shapes)
-                # Generate the positions occupied by this obstacle
-                obstacle_positions = self._generate_obstacle_block(shape)
-
-                # Check if the obstacle is within 3 grid cells of the agent
-                is_moving = not any(
-                    abs(pos[0] - self.agent_position[0]) < 2 and abs(pos[1] - self.agent_position[1]) < 3
-                    for pos in obstacle_positions
-                )
-
-                direction = np.random.choice([0, 1, 2, 3]) if is_moving else None
-                self.obstacles.append(Obstacle(obstacle_positions, shape, is_moving, direction))
-
-            # Flatten the obstacle positions into a single list
-            self.obstacle_positions = [position for obstacle in self.obstacles for position in obstacle.positions]
-
-            # Assuming the goal is reachable for moving obstacles
-            goal_is_reachable = True
-
     def _generate_obstacle_block(self, shape):
         # Get the dimensions of the shape
         height, width = shape.shape
@@ -333,10 +315,6 @@ class GridEnvironment(gymnasium.Env):
             self.agent_position[1] = max(0, self.agent_position[1] - 1)
         elif action == 3:  # right
             self.agent_position[1] = min(self.grid_size[1] - 1, self.agent_position[1] + 1)
-
-    def _move_obstacles(self):
-        for obstacle in self.obstacles:
-            obstacle.move(self.grid_size)
 
     def _check_goal(self):
         # check if the agent is at the goal position
