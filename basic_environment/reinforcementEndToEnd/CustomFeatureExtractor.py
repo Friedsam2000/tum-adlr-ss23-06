@@ -12,35 +12,52 @@ class CustomFeatureExtractor(BaseFeaturesExtractor):
 
         # Assume input has shape (img_size, img_size, 4)
         self.cnn = nn.Sequential(
-            nn.Conv2d(observation_space.shape[0], 8, kernel_size=3, stride=1, padding=1),
+
+            # decide wether pixel is obstacle, agent, goal or empty
+            nn.Conv2d(observation_space.shape[0], 4, kernel_size=1, stride=1, padding=1),
             nn.BatchNorm2d(8),
             nn.ReLU(),
-            
-            # dimensions of the output tensor are (8, 24, 24)
+            # receptive field is 1x1
+            # dimensions of the output tensor are (4, 24, 24)
 
-            nn.Conv2d(8, 16, kernel_size=3, stride=1, padding=1),
-            nn.BatchNorm2d(16),
+            # decide in which direction every pixel is moving
+            nn.Conv2d(observation_space.shape[0], 16, kernel_size=1, stride=1, padding=1),
+            nn.BatchNorm2d(8),
             nn.ReLU(),
-            
+            # receptive field is 1x1
             # dimensions of the output tensor are (16, 24, 24)
 
+            # increase receptive field
             nn.Conv2d(16, 32, kernel_size=3, stride=1, padding=1),
+            # receptive field is increased to 3x3
             nn.BatchNorm2d(32),
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
-
+            # receptive field is doubled to 6x6
             # dimensions of the output tensor are (32, 12, 12)
 
-            nn.Conv2d(32, 32, kernel_size=3, stride=1, padding=1),
-            nn.BatchNorm2d(32),
+            # increase receptive field
+            nn.Conv2d(32, 64, kernel_size=3, stride=1, padding=1),
+            # receptive field is increased to 8x8
+            nn.BatchNorm2d(64),
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
+            # receptive field is doubled to 16x16
+            # dimensions of the output tensor are (64, 6, 6)
 
-            # dimensions of the output tensor are (32, 6, 6)
+            # increase receptive field
+            nn.conv2d(64, 128, kernel_size=3, stride=1, padding=1),
+            # receptive field is increased to 18x18
+            nn.BatchNorm2d(128),
+            nn.ReLU(),
+            nn.MaxPool2d(kernel_size=2, stride=2),
+            # receptive field is doubled to 36x36
+            # dimensions of the output tensor are (128, 3, 3)
+
 
             nn.Flatten(),
 
-            # dimensions of the output tensor are (32*6*6 = 1152)
+            # dimensions of the output tensor are (1152, 1, 1)
                     )
 
         # Compute shape by doing one forward pass
