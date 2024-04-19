@@ -46,14 +46,13 @@ class CustomFeatureExtractor(BaseFeaturesExtractor):
             # dimensions of the output tensor are (64, 6, 6)
 
             # increase receptive field
-            nn.conv2d(64, 128, kernel_size=3, stride=1, padding=1),
+            nn.Conv2d(64, 128, kernel_size=3, stride=1, padding=1),
             # receptive field is increased to 18x18
             nn.BatchNorm2d(128),
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
             # receptive field is doubled to 36x36
             # dimensions of the output tensor are (128, 3, 3)
-
 
             nn.Flatten(),
 
