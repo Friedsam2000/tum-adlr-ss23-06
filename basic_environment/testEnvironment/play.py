@@ -26,6 +26,9 @@ while True:
     # Inside the while loop:
 
     obs, reward, terminated, truncated, info = env.step(action)
+
+    # print reward
+    print("reward: ", reward)
     # frame_info = env.get_current_frame_info()
 
     # Extracting the obstacle grid and position from the observation
