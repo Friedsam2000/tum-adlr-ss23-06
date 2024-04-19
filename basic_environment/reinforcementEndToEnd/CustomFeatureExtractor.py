@@ -15,14 +15,14 @@ class CustomFeatureExtractor(BaseFeaturesExtractor):
 
             # decide wether pixel is obstacle, agent, goal or empty
             nn.Conv2d(observation_space.shape[0], 4, kernel_size=1, stride=1, padding=1),
-            nn.BatchNorm2d(8),
+            nn.BatchNorm2d(4),
             nn.ReLU(),
             # receptive field is 1x1
             # dimensions of the output tensor are (4, 24, 24)
 
             # decide in which direction every pixel is moving
             nn.Conv2d(observation_space.shape[0], 16, kernel_size=1, stride=1, padding=1),
-            nn.BatchNorm2d(8),
+            nn.BatchNorm2d(16),
             nn.ReLU(),
             # receptive field is 1x1
             # dimensions of the output tensor are (16, 24, 24)
