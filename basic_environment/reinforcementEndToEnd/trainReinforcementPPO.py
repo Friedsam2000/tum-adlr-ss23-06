@@ -1,4 +1,6 @@
 import numpy as np
+from torch._C.cpp import nn
+
 from CustomFeatureExtractor import CustomFeatureExtractor
 import sys
 sys.path.append("..")
@@ -40,7 +42,7 @@ if __name__ == "__main__":
     storage_client = storage.Client()
     bucket = storage_client.get_bucket(bucket_name)
 
-    num_cpu = 6  # Number of processes to use
+    num_cpu = 7  # Number of processes to use
 
     env = SubprocVecEnv([make_env(i) for i in range(num_cpu)])
     env = VecMonitor(env)
@@ -51,7 +53,7 @@ if __name__ == "__main__":
         os.makedirs("models")
 
     logs_folders = os.listdir("logs")
-    policy_kwargs = dict(features_extractor_class=CustomFeatureExtractor)
+    policy_kwargs = dict(features_extractor_class=CustomFeatureExtractor, net_arch=[256, 128, 32], activation_fn=nn.ReLU)
 
     model = PPO("MlpPolicy", env, policy_kwargs=policy_kwargs, verbose=1, tensorboard_log="logs",
                 device=device)
