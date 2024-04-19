@@ -29,10 +29,14 @@ class CustomFeatureExtractor(BaseFeaturesExtractor):
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
 
-            nn.Conv2d(16, 32, kernel_size=3, stride=1, padding=1),
+            # dimensions of the output tensor are (32, 12, 12)
+
+            nn.Conv2d(32, 32, kernel_size=3, stride=1, padding=1),
             nn.BatchNorm2d(32),
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
+
+            # dimensions of the output tensor are (32, 6, 6)
 
             nn.Flatten(),
 
