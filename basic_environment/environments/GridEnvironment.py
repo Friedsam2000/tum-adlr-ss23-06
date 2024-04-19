@@ -48,7 +48,7 @@ class GridEnvironment(gymnasium.Env):
         # define last distance to goal
         self.best_dist = np.linalg.norm(np.array(self.agent_position) - np.array(self.goal_position))
         self.steps = 0
-        self.timeout = 6 * (abs(self.agent_position[0] - self.goal_position[0]) +
+        self.timeout = 3 * (abs(self.agent_position[0] - self.goal_position[0]) +
                             abs(self.agent_position[1] - self.goal_position[1])) + 1
 
         # Reset the frame stack with four identical frames
