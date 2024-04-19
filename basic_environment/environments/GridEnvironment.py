@@ -46,7 +46,7 @@ class GridEnvironment(gymnasium.Env):
         self._spawn_obstacles()
 
         # define last distance to goal
-        self.best_dist = np.linalg.norm(np.array(self.agent_position) - np.array(self.goal_position))
+        self.old_dist = np.linalg.norm(np.array(self.agent_position) - np.array(self.goal_position))
         self.steps = 0
         self.timeout = 3 * (abs(self.agent_position[0] - self.goal_position[0]) +
                             abs(self.agent_position[1] - self.goal_position[1])) + 1
@@ -333,12 +333,19 @@ class GridEnvironment(gymnasium.Env):
             return False
 
     def _evaluate_reward(self):
-        current_dist = np.linalg.norm(np.array(self.agent_position) - np.array(self.goal_position))
-        if current_dist < self.best_dist:
-            self.best_dist = current_dist
-            return 0.05  # Reward for reaching a new closest distance to the goal
-        return 0  # No reward if not closer than ever before
+        # define new distance to goal
+        new_dist = np.linalg.norm(np.array(self.agent_position) - np.array(self.goal_position))
 
+        # if the agent is moving towards the goal, give a positive reward, if not, give a negative reward
+        if new_dist < self.old_dist:
+            reward = 0.025 * 2
+        else:
+            reward = -0.025 * 2
+
+        # set the new distance to the old distance
+        self.old_dist = new_dist
+
+        return reward
 
     def _check_goal_reachable(self, goal_position, agent_position, obstacle_positions):
         obstacle_positions = set(tuple(pos) for pos in obstacle_positions)
