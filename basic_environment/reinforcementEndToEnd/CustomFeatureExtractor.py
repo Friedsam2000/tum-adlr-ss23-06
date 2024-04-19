@@ -10,58 +10,47 @@ class CustomFeatureExtractor(BaseFeaturesExtractor):
 
 
         self.cnn = nn.Sequential(
-            #nn.Conv2d(12, 32, kernel_size=2, stride=1, padding=1),
-            # input has shape 96,96,1
-            nn.Conv2d(observation_space.shape[0], 4, kernel_size=2, stride=1, padding=1),
+            # input has shape 120,120,1
+
+            nn.Conv2d(observation_space.shape[0], 4, kernel_size=3, stride=1, padding=1),
+            # shape 120,120,4
+            # receptive field 3x3
             nn.BatchNorm2d(4),
             nn.ReLU(),
-            # shape 96,96,4
-            # receptive field 2x2
-
-            nn.Conv2d(4, 8, kernel_size=2, stride=1, padding=1),
-            nn.BatchNorm2d(8),
-            nn.ReLU(),
-            # shape 96,96,8
+            nn.MaxPool2d(kernel_size=2, stride=2),
+            # shape 60,60,4
             # receptive field 4x4
 
-            nn.Conv2d(8, 16, kernel_size=2, stride=1, padding=1),
+            nn.Conv2d(4, 8, kernel_size=3, stride=1, padding=1),
+            # shape 60,60,8
+            # receptive field 8x8
+            nn.BatchNorm2d(8),
+            nn.ReLU(),
+            nn.MaxPool2d(kernel_size=2, stride=2),
+            # shape 30,30,8
+            # receptive field 10x10
+
+            nn.Conv2d(8, 16, kernel_size=3, stride=1, padding=1),
+            # shape 30,30,16
+            # receptive field 18x18
             nn.BatchNorm2d(16),
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
-            # shape 48,48,16
-            # receptive field 8x8
+            # shape 15,15,16
+            # receptive field 26x26
 
-            nn.Conv2d(16, 32, kernel_size=2, stride=1, padding=1),
+            nn.Conv2d(16, 32, kernel_size=3, stride=1, padding=1),
+            # shape 15,15,32
+            # receptive field 42x42
             nn.BatchNorm2d(32),
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
-            # shape 24,24,32
-            # receptive field 16x16
-
-            nn.Conv2d(32, 64, kernel_size=2, stride=1, padding=1),
-            nn.BatchNorm2d(64),
-            nn.ReLU(),
-            nn.MaxPool2d(kernel_size=2, stride=2),
-            # shape 12,12,64
-            # receptive field 32x32
-
-            nn.Conv2d(64, 128, kernel_size=2, stride=1, padding=1),
-            nn.BatchNorm2d(128),
-            nn.ReLU(),
-            nn.MaxPool2d(kernel_size=2, stride=2),
-            # shape 6,6,128
-            # receptive field 64x64
-
-            nn.Conv2d(128, 256, kernel_size=2, stride=1, padding=1),
-            nn.BatchNorm2d(256),
-            nn.ReLU(),
-            nn.MaxPool2d(kernel_size=2, stride=2),
-            # shape 3,3,256
-            # receptive field 128x128
+            # shape 7,7,32
+            # receptive field 58x58
 
 
             nn.Flatten(),
-            # shape 2304
+            # shape 1568
         )
 
         # Compute shape by doing one forward pass
@@ -71,6 +60,8 @@ class CustomFeatureExtractor(BaseFeaturesExtractor):
         self.linear = nn.Sequential(
             nn.Linear(n_flatten, features_dim),
             nn.ReLU(),
+
+            # shape 512
         )
 
     def forward(self, observations: torch.Tensor) -> torch.Tensor:

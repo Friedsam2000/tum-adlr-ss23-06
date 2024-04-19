@@ -12,7 +12,7 @@ class GridEnvironment(gymnasium.Env):
     metadata = {'render.modes': ['human']}
     action_space = spaces.Discrete(5)
 
-    def __init__(self, grid_size=(24, 24), img_size=(96, 96), render_size=(96, 96), num_last_agent_pos=0,
+    def __init__(self, grid_size=(24, 24), img_size=(120, 120), render_size=(120, 120), num_last_agent_pos=0,
                  draw_last_agent_pos_in_obs=False, num_frames_to_stack=1,
                  num_obstacles=9, size_grid_frame_info=0, static=True):
         super().__init__()
