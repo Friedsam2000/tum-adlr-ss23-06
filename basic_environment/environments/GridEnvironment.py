@@ -12,13 +12,11 @@ class GridEnvironment(gymnasium.Env):
     metadata = {'render.modes': ['human']}
     action_space = spaces.Discrete(5)
 
-    def __init__(self, grid_size=(24, 24), img_size=(96, 96), render_size=(480, 480), num_last_agent_pos=0,
-                 draw_last_agent_pos_in_obs=False, num_frames_to_stack=1, grey_scale=True, render_greyscale=True,
+    def __init__(self, grid_size=(24, 24), img_size=(96, 96), render_size=(96, 96), num_last_agent_pos=0,
+                 draw_last_agent_pos_in_obs=False, num_frames_to_stack=1,
                  num_obstacles=9, size_grid_frame_info=0, static=True):
         super().__init__()
         self.static = static
-        self.render_greyscale = render_greyscale
-        self.grey_scale = grey_scale
         self.num_frames_to_stack = num_frames_to_stack
         self.frame_stack = deque(maxlen=num_frames_to_stack)
         self._assert_sizes(grid_size, img_size, render_size)
@@ -29,14 +27,9 @@ class GridEnvironment(gymnasium.Env):
         self.grid_size = grid_size
         self.img_size = img_size
         self.render_size = render_size
-
-        if self.grey_scale:
-            self.observation_space = spaces.Box(low=0, high=255, shape=(img_size[0], img_size[1], num_frames_to_stack),
-                                                dtype=np.uint8)
-        else:
-            self.observation_space = spaces.Box(low=0, high=255,
-                                                shape=(img_size[0], img_size[1], num_frames_to_stack * 3),
-                                                dtype=np.uint8)
+        self.observation_space = spaces.Box(low=0, high=255,
+                                            shape=(img_size[0], img_size[1], num_frames_to_stack),
+                                            dtype=np.uint8)
 
     def reset(self, seed=None):
         if seed is not None:
@@ -45,18 +38,16 @@ class GridEnvironment(gymnasium.Env):
         self._init_positions()
         self._spawn_obstacles()
 
-        # define last distance to goal
+        # Define last distance to goal
         self.old_dist = np.linalg.norm(np.array(self.agent_position) - np.array(self.goal_position))
         self.steps = 0
-        self.timeout = 3 * (abs(self.agent_position[0] - self.goal_position[0]) +
+        self.timeout = 4 * (abs(self.agent_position[0] - self.goal_position[0]) +
                             abs(self.agent_position[1] - self.goal_position[1])) + 1
 
-        # Reset the frame stack with four identical frames
+        # Clear and repopulate the frame stack
+        self.frame_stack.clear()
         for _ in range(self.num_frames_to_stack):
-            stacked_frames = self.getImg()
-
-        if self.static and not self._check_goal_reachable(self.goal_position, self.agent_position, self.obstacle_positions):
-            return self.reset(seed=seed)  # Reset until a valid configuration is found
+            self.frame_stack.append(self.getImg())
 
         return self._getObservation(), {}
 
@@ -112,139 +103,42 @@ class GridEnvironment(gymnasium.Env):
         # Evaluate the reward if the agent did not reach the goal or a timeout or hit an obstacle
         return self._getObservation(), self._evaluate_reward(), False, False, {}
 
-    def _getObservation(self):
-        if self.grey_scale:
-            return np.array(self.convertGreyscale(self.getImg()), dtype=np.uint8)
-        else:
-            return np.array(self.getImg(), dtype=np.uint8)
 
-    def render(self, mode='human'):
-        # Get the last frame from the deque
-        img = self.getImg().copy()  # Create a copy of the image to avoid modifying the original
-
-        # Get the current agent position
-        current_pos = [int(self.agent_position[0] * self.img_size[0] / self.grid_size[0]),
-                       int(self.agent_position[1] * self.img_size[1] / self.grid_size[1])]
-
-        # Draw the old agent positions on the copied image if they are not in the observation
-        if not self.draw_last_agent_pos_in_obs:
-            for old_pos in self.last_agent_positions:
-                if old_pos[0] != -1 and old_pos[1] != -1:  # only draw if it's not the initial [-1, -1]
-                    scaled_old_pos = [int(old_pos[0] * self.img_size[0] / self.grid_size[0]),
-                                      int(old_pos[1] * self.img_size[1] / self.grid_size[1])]
-
-                    # Check if the old position is not the current position
-                    if scaled_old_pos != current_pos:
-                        # Create a kernel filled with the desired color
-                        # kernel size is the multiple of the grid size and the image size
-                        kernel_size = int(self.img_size[0] / self.grid_size[0])
-                        color_kernel = np.ones((kernel_size, kernel_size, 3)) * np.array([255, 255, 0])
-                        # Replace the corresponding area in the image with the color kernel
-                        img[scaled_old_pos[0]:scaled_old_pos[0] + kernel_size,
-                        scaled_old_pos[1]:scaled_old_pos[1] + kernel_size,
-                        -3:] = color_kernel
-
-        # Draw the obstacles on the copied image over old agent positions
-        for obstacle in self.obstacles:
-            for pos in obstacle.positions:
-                scaled_pos = [int(pos[0] * self.img_size[0] / self.grid_size[0]),
-                              int(pos[1] * self.img_size[1] / self.grid_size[1])]
-                kernel_size = int(self.img_size[0] / self.grid_size[0])
-                color_kernel = np.ones((kernel_size, kernel_size, 3)) * np.array([0, 0, 255])  # Blue for obstacles
-                img[scaled_pos[0]:scaled_pos[0] + kernel_size, scaled_pos[1]:scaled_pos[1] + kernel_size,
-                -3:] = color_kernel
-
-        if self.render_greyscale:
-            # convert rgb to greyscale
-            display_img = self.convertGreyscale(img)
-            # Use only the newest frame for visualization
-            display_img = display_img[:, :, -1:]
-        else:
-            # Use the newest 3 channels for displaying
-            display_img = img[:, :, -3:]
-
-        # Resize the image for better visualization
-        display_img = cv2.resize(display_img, self.render_size, interpolation=cv2.INTER_NEAREST)
-
-        # Plot symbols at the end of each rendered episode
-        if self._check_goal():
-            self.draw_checkmark(display_img)
-            cv2.waitKey(200)
-        elif self._timeout_check() or self._check_obstacle_collision():
-            self.draw_cross(display_img)
-            cv2.waitKey(200)
-
-
-        # Display the image
-        cv2.imshow('image', display_img)
-        cv2.waitKey(80)
 
     def close(self):
         cv2.destroyAllWindows()
 
     def getImg(self):
-        # Create a base image to represent the grid
-        base_image = np.zeros((self.grid_size[0], self.grid_size[1], 3))
+        # Create a base image to represent the grid with the dimensions of img_size
+        base_image = np.zeros((self.img_size[0], self.img_size[1]), dtype=np.uint8)  # Greyscale by default
 
-        if self.draw_last_agent_pos_in_obs:
-            # Draw the old agent positions in the observation
-            for old_pos in self.last_agent_positions:
-                if old_pos[0] != -1 and old_pos[1] != -1:  # only draw if it's not the initial [-1, -1]
-                    base_image[old_pos[0], old_pos[1]] = [255, 255, 0]  # Yellow for old agent positions
+        # Calculate scaling factors for drawing
+        scale_x = self.img_size[0] // self.grid_size[0]
+        scale_y = self.img_size[1] // self.grid_size[1]
 
-        # Draw the agent, goal and obstacles on the base image
-        # assuming the agent, goal and obstacles are represented as different colors in RGB
-        base_image[self.agent_position[0], self.agent_position[1]] = [255, 0, 0]  # blue for agent
-        base_image[self.goal_position[0], self.goal_position[1]] = [0, 255, 0]  # Green for goal
-        for obstacle in self.obstacles:
-            for pos in obstacle.positions:
-                base_image[pos[0], pos[1]] = [0, 0, 255]  # red for obstacles
+        # Paint the agent, goal, and obstacles directly by setting pixel values
+        # Agent at light grey (200), Goal at medium grey (150), Obstacles at dark grey (50)
+        ax, ay = self.agent_position
+        base_image[ax * scale_x:(ax + 1) * scale_x, ay * scale_y:(ay + 1) * scale_y] = 200
+        gx, gy = self.goal_position
+        base_image[gx * scale_x:(gx + 1) * scale_x, gy * scale_y:(gy + 1) * scale_y] = 150
+        for pos in self.obstacle_positions:
+            ox, oy = pos
+            base_image[ox * scale_x:(ox + 1) * scale_x, oy * scale_y:(oy + 1) * scale_y] = 50
 
-        # Scale the image up for the network
-        scaled_image = cv2.resize(base_image, (self.img_size[0], self.img_size[1]), interpolation=cv2.INTER_AREA)
+        # Convert the image to add an axis for stacking as greyscale
+        return base_image[:, :, np.newaxis]
 
-        # Add the new frame to the stack
-        self.frame_stack.append(scaled_image)
+    def _getObservation(self):
+        # Generate a new frame
+        new_frame = self.getImg()
 
-        # Concatenate the frames along the channel dimension
-        stacked_frames = np.concatenate(self.frame_stack, axis=-1)
+        # Add the new frame to the deque, automatically discarding the oldest frame if necessary
+        self.frame_stack.append(new_frame)
 
-        # Return the stacked frames as a numpy array
-        return stacked_frames
-
-    def convertGreyscale(self, stacked_frames):
-        color_frames = np.split(stacked_frames, self.num_frames_to_stack, axis=2)
-
-        # Initialize an empty list for the greyscale frames
-        greyscale_frames = []
-
-        # Loop through each color frame
-        for frame in color_frames:
-            # Convert the depth of the image to 8-bit
-            frame = cv2.normalize(frame, None, 0, 255, cv2.NORM_MINMAX, cv2.CV_8U)
-
-            # Split the frame into B, G, R channels
-            b, g, r = cv2.split(frame)
-
-            # Compute a weighted sum of the B, G, R channels, with conditional weighting
-            greyscale_frame = np.zeros_like(b)
-
-            # If blue is dominant
-            greyscale_frame[b > r] = 0.66 * b[b > r]
-
-            # If green is dominant
-            greyscale_frame[g > r] = 1 * g[g > r]
-
-            # If red is dominant
-            greyscale_frame[r > b] = 0.33 * r[r > b]
-
-            # Add the greyscale frame to the list
-            greyscale_frames.append(greyscale_frame)
-
-        # Stack the frames
-        stacked_frames = np.stack(greyscale_frames, axis=2)
-
-        return stacked_frames
+        # Stack along the last axis to create a single array
+        observation = np.concatenate(list(self.frame_stack), axis=2)
+        return observation
 
     def _assert_sizes(self, grid_size, img_size, render_size):
         # assert that the grid size is smaller than the image size
@@ -391,31 +285,23 @@ class GridEnvironment(gymnasium.Env):
 
         return neighbors_content
 
-    def draw_checkmark(self, img):
-        # Define the points for the checkmark
-        # You can adjust these points to get the desired size and position
-        point1 = (int(img.shape[1] * 0.3), int(img.shape[0] * 0.5))
-        point2 = (int(img.shape[1] * 0.5), int(img.shape[0] * 0.7))
-        point3 = (int(img.shape[1] * 0.8), int(img.shape[0] * 0.3))
-        thickness = 10
-        color = (0, 255, 0)  # Green
+    def render(self, mode='human'):
+        # Get the last frame from the deque
+        img = self.getImg().copy()[:, :, 0]  # Take only the first channel as it's greyscale
 
-        cv2.line(img, point1, point2, color, thickness)
-        cv2.line(img, point2, point3, color, thickness)
+        # Convert greyscale to BGR for display
+        display_img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
 
-    def draw_cross(self, img):
-        # Define the points for the cross
-        # Adjust these points for desired size and position
-        point1 = (int(img.shape[1] * 0.3), int(img.shape[0] * 0.3))
-        point2 = (int(img.shape[1] * 0.8), int(img.shape[0] * 0.7))
-        point3 = (int(img.shape[1] * 0.8), int(img.shape[0] * 0.3))
-        point4 = (int(img.shape[1] * 0.3), int(img.shape[0] * 0.7))
-        thickness = 10
-        # make the color pink
-        color = (255, 0, 255)  # Pink
+        # Apply colors based on the intensity in the greyscale image:
+        # Obstacles in red, goal in green, agent in blue
+        display_img[img == 50] = [0, 0, 255]  # Red
+        display_img[img == 150] = [0, 255, 0]  # Green
+        display_img[img == 200] = [255, 0, 0]  # Blue
 
-        cv2.line(img, point1, point2, color, thickness)
-        cv2.line(img, point3, point4, color, thickness)
+        # Resize the image for better visualization if necessary
+        if self.render_size != self.img_size:
+            display_img = cv2.resize(display_img, self.render_size, interpolation=cv2.INTER_NEAREST)
 
-
-
+        # Display the image
+        cv2.imshow('GridEnvironment', display_img)
+        cv2.waitKey(1)  # Use a minimal delay to keep the window responsive

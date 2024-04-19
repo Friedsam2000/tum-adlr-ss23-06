@@ -1,9 +1,9 @@
 import sys
+import time  # Import the time module
 sys.path.insert(0, 'environments')
 from environments.GridEnvironment import GridEnvironment
 
 import cv2
-
 
 env = GridEnvironment()
 
@@ -23,53 +23,17 @@ while True:
     else:
         continue
 
-    # Inside the while loop:
+    start_time = time.time()  # Start time before the frame is processed
 
     obs, reward, terminated, truncated, info = env.step(action)
 
-    # print reward
+    end_time = time.time()  # End time after the frame is processed
+    frame_time = end_time - start_time  # Time taken to process the frame
+    if frame_time > 0:
+        fps = 1.0 / frame_time  # Frames per second
+        print(f"FPS: {fps:.2f}")  # Print the FPS, formatted to two decimal places
+
     print("reward: ", reward)
-    # frame_info = env.get_current_frame_info()
-
-    # Extracting the obstacle grid and position from the observation
-    # obs_grid = obs[::2, :, :]
-    # obs_pos = obs[1::2, :, :]
-
-    # # To tensor
-    # obs_grid = torch.from_numpy(obs_grid).unsqueeze(0)
-    #
-    # predicted_pos = obs_pos[0]*23.0
-    # # predicted_grid = torch.sigmoid(obs_grid[0])
-    #
-    # # Convert predicted_grid tensor to numpy array
-    # predicted_grid_np = obs_grid[0].detach().cpu().numpy()
-    #
-    # # Both Positions are in a 2x2 grid at positions 4:6, 4:6
-    # predicted_pos = predicted_pos[4:6, 4:6].reshape(4)
-    #
-    # predicted_agent_pos = predicted_pos[:2]
-    # predicted_goal_pos = predicted_pos[2:]
-    #
-    # print("predicted agent position: ", np.round(np.array(predicted_agent_pos)))
-    # print("true agent position     : ", frame_info['agent_position'])
-    #
-    # print("predicted goal position : ", np.round(np.array(predicted_goal_pos)))
-    # print("true goal position      : ", frame_info['goal_position'])
-    #
-    # # Convert the predicted grid to binary based on a threshold
-    # threshold = 0.5
-    # predicted_grid_np = np.where(predicted_grid_np > threshold, 1, 0)
-    #
-    # print("predicted grid: ")
-    # print(predicted_grid_np)
-    #
-    # print("true grid: ")
-    # true_grid = frame_info['neighboring_cells_content']
-    # true_grid = np.array(true_grid)
-    # true_grid = true_grid.reshape((11, 11))
-    # print(true_grid)
-
-    # print("--------------------------------------------------")
 
     if terminated:
         if reward == 1:
@@ -83,6 +47,6 @@ while True:
         print("Timeout")
 
     if terminated or truncated:
-        obs, _ = env.reset()  # Modified to account for the reset method returning a tuple of (obs, info)
+        observation, _ = env.reset()  # Modified to account for the reset method returning a tuple of (obs, info)
 
     env.render()
