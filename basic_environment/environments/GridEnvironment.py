@@ -233,6 +233,8 @@ class GridEnvironment(gymnasium.Env):
         # if the agent is moving towards the goal, give a positive reward, if not, give a negative reward
         if new_dist < self.old_dist:
             reward = 0.025 * 2
+        elif new_dist == self.old_dist:  # wall hit
+            reward = -0.05 * 2
         else:
             reward = -0.025 * 2
 
