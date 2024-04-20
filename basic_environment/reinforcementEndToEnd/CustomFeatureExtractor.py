@@ -5,57 +5,45 @@ import torch
 
 
 class CustomFeatureExtractor(BaseFeaturesExtractor):
-    def __init__(self, observation_space: gym.spaces.Box, features_dim: int = 256):
+    def __init__(self, observation_space: gym.spaces.Box, features_dim: int = 512):
         super(CustomFeatureExtractor, self).__init__(observation_space, features_dim)
 
-
-
-        # Assume input has shape (img_size, img_size, 12)
         self.cnn = nn.Sequential(
+
+
+            # input shape = 96x96x2
             # nn.Conv2d(12, 32, kernel_size=2, stride=1, padding=1),
-            nn.Conv2d(observation_space.shape[0], 32, kernel_size=2, stride=1, padding=1),
-            nn.BatchNorm2d(32),
+            nn.Conv2d(observation_space.shape[0], 4, kernel_size=3, stride=1, padding=1),
+            # nn.BatchNorm2d(32),
             nn.ReLU(),
-            nn.MaxPool2d(kernel_size=2, stride=2),
-            nn.Dropout(0.1),
+            # nn.MaxPool2d(kernel_size=2, stride=2),
+            # nn.Dropout(0.1),
 
-            nn.Conv2d(32, 64, kernel_size=2, stride=1, padding=1),
-            nn.BatchNorm2d(64),
+            # input shape = 96x96x4
+            nn.Conv2d(4, 8, kernel_size=3, stride=1, padding=1),
+            # nn.BatchNorm2d(64),
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
-            nn.Dropout(0.1),
+            # nn.Dropout(0.1),
 
-            nn.Conv2d(64, 128, kernel_size=2, stride=1, padding=1),
-            nn.BatchNorm2d(128),
+            # input shape = 48x48x8
+            nn.Conv2d(8, 16, kernel_size=3, stride=1, padding=1),
+            # nn.BatchNorm2d(128),
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
-            nn.Dropout(0.1),
+            # nn.Dropout(0.1),
 
-            nn.Conv2d(128, 256, kernel_size=2, stride=1, padding=1),
-            nn.BatchNorm2d(256),
+            # input shape = 24x24x16
+            nn.Conv2d(16, 32, kernel_size=3, stride=1, padding=1),
+            # nn.BatchNorm2d(256),
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
-            nn.Dropout(0.1),
+            # nn.Dropout(0.1),
 
-            nn.Conv2d(256, 512, kernel_size=2, stride=1, padding=1),
-            nn.BatchNorm2d(512),
-            nn.ReLU(),
-            nn.MaxPool2d(kernel_size=2, stride=2),
-            nn.Dropout(0.1),
-
-            nn.Conv2d(512, 512, kernel_size=2, stride=1, padding=1),
-            nn.BatchNorm2d(512),
-            nn.ReLU(),
-            nn.MaxPool2d(kernel_size=2, stride=2),
-            nn.Dropout(0.1),
-
-            nn.Conv2d(512, 512, kernel_size=2, stride=1, padding=1),
-            nn.BatchNorm2d(512),
-            nn.ReLU(),
-            nn.MaxPool2d(kernel_size=2, stride=2),
-            nn.Dropout(0.1),
+            # input shape = 12x12x32
 
             nn.Flatten(),
+            # 4608
         )
 
         # Compute shape by doing one forward pass
