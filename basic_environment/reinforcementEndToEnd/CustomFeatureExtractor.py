@@ -13,32 +13,32 @@ class CustomFeatureExtractor(BaseFeaturesExtractor):
 
             # input shape = 96x96x2
             # nn.Conv2d(12, 32, kernel_size=2, stride=1, padding=1),
-            nn.Conv2d(observation_space.shape[0], 4, kernel_size=3, stride=1, padding=1),
-            # nn.BatchNorm2d(32),
+            nn.Conv2d(observation_space.shape[0], 8, kernel_size=3, stride=1, padding=1),
+            nn.BatchNorm2d(8),
             nn.ReLU(),
             # nn.MaxPool2d(kernel_size=2, stride=2),
-            # nn.Dropout(0.1),
+            nn.Dropout(0.1),
 
             # input shape = 96x96x4
-            nn.Conv2d(4, 8, kernel_size=3, stride=1, padding=1),
-            # nn.BatchNorm2d(64),
+            nn.Conv2d(8, 16, kernel_size=3, stride=1, padding=1),
+            nn.BatchNorm2d(16),
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
-            # nn.Dropout(0.1),
+            nn.Dropout(0.1),
 
             # input shape = 48x48x8
-            nn.Conv2d(8, 16, kernel_size=3, stride=1, padding=1),
-            # nn.BatchNorm2d(128),
-            nn.ReLU(),
-            nn.MaxPool2d(kernel_size=2, stride=2),
-            # nn.Dropout(0.1),
-
-            # input shape = 24x24x16
             nn.Conv2d(16, 32, kernel_size=3, stride=1, padding=1),
-            # nn.BatchNorm2d(256),
+            nn.BatchNorm2d(32),
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
-            # nn.Dropout(0.1),
+            nn.Dropout(0.1),
+            #
+            # input shape = 24x24x16
+            nn.Conv2d(32, 64, kernel_size=3, stride=1, padding=1),
+            nn.BatchNorm2d(64),
+            nn.ReLU(),
+            nn.MaxPool2d(kernel_size=2, stride=2),
+            nn.Dropout(0.1),
 
             # input shape = 12x12x32
 
