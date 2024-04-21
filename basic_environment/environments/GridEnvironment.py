@@ -14,7 +14,7 @@ class GridEnvironment(gymnasium.Env):
     action_space = spaces.Discrete(5)
 
     def __init__(self, grid_size=(24, 24), img_size=(216, 216), render_size=(480, 480), num_last_agent_pos=0,
-                 draw_last_agent_pos_in_obs=False, num_frames_to_stack=2,
+                 draw_last_agent_pos_in_obs=False, num_frames_to_stack=4,
                  num_obstacles=9, static=True):
         super().__init__()
         self.static = static
