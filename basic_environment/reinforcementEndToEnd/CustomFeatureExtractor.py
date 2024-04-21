@@ -35,7 +35,7 @@ class CustomFeatureExtractor(BaseFeaturesExtractor):
 
             nn.Conv2d(32, 64, kernel_size=3, stride=1, padding=1),
             nn.GELU(),
-            SelfAttention(64),
+            # SelfAttention(64),
             nn.MaxPool2d(kernel_size=2, stride=2),
 
             nn.Conv2d(64, 128, kernel_size=3, stride=1, padding=1),
