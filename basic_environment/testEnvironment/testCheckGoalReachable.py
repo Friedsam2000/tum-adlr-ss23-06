@@ -5,7 +5,7 @@ from environments.GridEnvironment import GridEnvironment
 import cv2
 
 
-env = GridEnvironment(num_obstacles=30)
+env = GridEnvironment(num_obstacles=5)
 
 observation, _ = env.reset()
 

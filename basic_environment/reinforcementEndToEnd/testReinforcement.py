@@ -82,7 +82,7 @@ obstacles_hit = 0
 timeouts = 0
 episodes = 0
 # Print testing
-num_episodes = 100
+num_episodes = 1000
 print("Testing the model")
 while episodes < num_episodes:
 
@@ -91,7 +91,7 @@ while episodes < num_episodes:
     action, _states = model.predict(obs, deterministic=True)
     obs, reward, terminated, truncated, info = env.step(action)
 
-    env.render()
+    # env.render()
     if terminated:
         if reward == 1:
             goals_reached += 1

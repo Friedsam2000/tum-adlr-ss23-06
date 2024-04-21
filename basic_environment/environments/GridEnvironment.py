@@ -32,19 +32,21 @@ class GridEnvironment(gymnasium.Env):
                                             dtype=np.uint8)
 
     def reset(self, seed=None):
-        if seed is not None:
-            np.random.seed(seed)
+        super().reset(seed=seed)  # If the superclass has important reset logic
 
         self._init_positions()
         self._spawn_obstacles()
 
-        # Define last distance to goal
+        # Check if the goal is reachable; if not, reset again
+        if not self._check_goal_reachable(self.goal_position, self.agent_position, self.obstacle_positions):
+            print("Goal not reachable; resetting.")
+            return self.reset(seed)  # Recursive call to reset until a valid configuration is found
+
         self.old_dist = np.linalg.norm(np.array(self.agent_position) - np.array(self.goal_position))
         self.steps = 0
         self.timeout = 4 * (abs(self.agent_position[0] - self.goal_position[0]) +
                             abs(self.agent_position[1] - self.goal_position[1])) + 1
 
-        # Clear and repopulate the frame stack
         self.frame_stack.clear()
         for _ in range(self.num_frames_to_stack):
             self.frame_stack.append(self.getImg())
@@ -244,10 +246,6 @@ class GridEnvironment(gymnasium.Env):
     def _check_goal_reachable(self, goal_position, agent_position, obstacle_positions):
         obstacle_positions = set(tuple(pos) for pos in obstacle_positions)
         check_goal_reachable = a_star_search(agent_position, goal_position, obstacle_positions, self.grid_size)
-        if not check_goal_reachable:
-            print("Goal is not reachable, resetting environment")
-        # if check_goal_reachable:
-        # print("Goal is reachable")
         return check_goal_reachable
 
     def _move_obstacles(self):
