@@ -13,9 +13,9 @@ class GridEnvironment(gymnasium.Env):
     metadata = {'render.modes': ['human']}
     action_space = spaces.Discrete(5)
 
-    def __init__(self, grid_size=(24, 24), img_size=(216, 216), render_size=(480, 480), num_last_agent_pos=0,
+    def __init__(self, grid_size=(8, 8), img_size=(48, 48), render_size=(480, 480), num_last_agent_pos=0,
                  draw_last_agent_pos_in_obs=False, num_frames_to_stack=4,
-                 num_obstacles=9, static=True):
+                 num_obstacles=3, static=True):
         super().__init__()
         self.static = static
         self.num_frames_to_stack = num_frames_to_stack
