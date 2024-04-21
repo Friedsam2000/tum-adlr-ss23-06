@@ -5,7 +5,7 @@ from stable_baselines3.common.torch_layers import BaseFeaturesExtractor
 class CustomFeatureExtractor(BaseFeaturesExtractor):
     def __init__(self, observation_space, features_dim=128):
         super(CustomFeatureExtractor, self).__init__(observation_space, features_dim)
-        # Flattening the 24x24x2 input to a single vector of 1152 elements
+        # Adjust the initial Linear layer to match your flattened input size
         input_dim = observation_space.shape[0] * observation_space.shape[1] * observation_space.shape[2]
         self.network = nn.Sequential(
             nn.Linear(input_dim, 512),
@@ -16,6 +16,6 @@ class CustomFeatureExtractor(BaseFeaturesExtractor):
         )
 
     def forward(self, observations):
-        # Flatten the input
-        observations = observations.view(observations.size(0), -1)
+        # Use reshape to handle non-contiguous tensors
+        observations = observations.reshape(observations.size(0), -1)
         return self.network(observations)
