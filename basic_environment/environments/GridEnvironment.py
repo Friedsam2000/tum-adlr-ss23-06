@@ -76,7 +76,7 @@ class GridEnvironment(gymnasium.Env):
 
         # Check if the agent reached the timeout
         if self._timeout_check():
-            return self._getObservation(), -0.5, False, True, {}
+            return self._getObservation(), -1, False, True, {}
 
         # Evaluate the reward if the agent did not reach the goal or a timeout or hit an obstacle
         return self._getObservation(), self._evaluate_reward(), False, False, {}
