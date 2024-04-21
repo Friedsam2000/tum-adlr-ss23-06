@@ -52,8 +52,8 @@ if __name__ == "__main__":
 
     logs_folders = os.listdir("logs")
     policy_kwargs = dict(features_extractor_class=CustomFeatureExtractor,
-                        activation_fn=torch.nn.ReLU,
-                         net_arch=[512, 256, 64])
+                         activation_fn=torch.nn.ReLU,
+                         net_arch=[256, 256])
 
 
     model = PPO("MlpPolicy", env, policy_kwargs=policy_kwargs, verbose=1, tensorboard_log="logs",
