@@ -56,7 +56,7 @@ if __name__ == "__main__":
                          net_arch=[128, 64],
                          activation_fn=torch.nn.ReLU)
 
-    model = PPO("MlpPolicy", env, policy_kwargs=policy_kwargs, verbose=1, tensorboard_log="logs", device=device, batch_size=512)
+    model = PPO("MlpPolicy", env, policy_kwargs=policy_kwargs, verbose=1, tensorboard_log="logs", device=device)
 
     if not os.path.exists(f"models/PPO_{len(logs_folders)}_0"):
         os.makedirs(f"models/PPO_{len(logs_folders)}_0")

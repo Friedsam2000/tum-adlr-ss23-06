@@ -12,7 +12,8 @@ class CustomFeatureExtractor(BaseFeaturesExtractor):
             nn.ReLU(),
             nn.Linear(2048, 1024),
             nn.ReLU(),
-            nn.Dropout(0.5),  # Adding dropout for regularization
+            nn.Linear(1024, 1024),  # Keeping the middle layer wide
+            nn.ReLU(),
             nn.Linear(1024, 1024),  # Keeping the middle layer wide
             nn.ReLU(),
             nn.Linear(1024, 512),
