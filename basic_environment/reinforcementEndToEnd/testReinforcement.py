@@ -14,7 +14,7 @@ logging.basicConfig(level=logging.INFO)
 # Set up the Bucket (google cloud storage)
 # Define the bucket name
 bucket_name = 'test_bucket_samuelzeitler2000'
-model_directory = "basic_environment/reinforcementEndToEnd/models/PPO_6_0"
+model_directory = "basic_environment/reinforcementEndToEnd/models/PPO_26_0"
 
 # Define the local download path
 local_path = "models_from_bucket"
