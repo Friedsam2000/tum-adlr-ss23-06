@@ -50,13 +50,20 @@ class CustomFeatureExtractor(BaseFeaturesExtractor):
             # receptive field: 156x156
 
             # input shape: 6x6x128
-            nn.Conv2d(256, 256, kernel_size=3, stride=1, padding=1),
+            nn.Conv2d(256, 512, kernel_size=3, stride=1, padding=1),
             # receptive field: 158x158
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
             # receptive field: 316x316
 
             # input shape: 3x3x256
+            nn.Conv2d(256, 512, kernel_size=3, stride=1, padding=1),
+            # receptive field: 318x318
+            nn.ReLU(),
+            nn.MaxPool2d(kernel_size=2, stride=2),
+            # receptive field: 636x636
+
+            # input shape: 1x1x512
             nn.Flatten(),
         )
 
