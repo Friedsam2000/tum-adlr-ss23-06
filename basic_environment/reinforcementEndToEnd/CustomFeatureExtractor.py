@@ -8,15 +8,18 @@ class CustomFeatureExtractor(BaseFeaturesExtractor):
         # Adjust the initial Linear layer to match your flattened input size
         input_dim = observation_space.shape[0] * observation_space.shape[1] * observation_space.shape[2]
         self.network = nn.Sequential(
-            nn.Linear(input_dim, 1024),  # Larger first layer
+            nn.Linear(input_dim, 2048),  # Significantly larger first layer
+            nn.ReLU(),
+            nn.Linear(2048, 1024),
+            nn.ReLU(),
+            nn.Dropout(0.5),  # Adding dropout for regularization
+            nn.Linear(1024, 1024),  # Keeping the middle layer wide
             nn.ReLU(),
             nn.Linear(1024, 512),
             nn.ReLU(),
             nn.Linear(512, 256),
             nn.ReLU(),
-            nn.Linear(256, 128),  # Additional layer before reaching the final features dimension
-            nn.ReLU(),
-            nn.Linear(128, features_dim)
+            nn.Linear(256, features_dim)
         )
 
     def forward(self, observations):
