@@ -34,25 +34,22 @@ class ResidualBlock(nn.Module):
         return output
 
 class CustomFeatureExtractor(BaseFeaturesExtractor):
-    def __init__(self, observation_space: gym.spaces.Box, features_dim: int = 256):
+    def __init__(self, observation_space: gym.spaces.Box, features_dim: int = 128):
         super(CustomFeatureExtractor, self).__init__(observation_space, features_dim)
 
         self.cnn = nn.Sequential(
-            nn.Conv2d(4, 32, kernel_size=3, padding=1),  # Output shape: (32, 96, 96), RF: 3x3
+            nn.Conv2d(observation_space.shape[0], 16, kernel_size=3, padding=1),  # Output shape: (16, 96, 96), RF: 3x3
             nn.GELU(),
-            nn.MaxPool2d(kernel_size=2, stride=2),  # Output shape: (32, 48, 48), RF: 6x6
+            nn.MaxPool2d(kernel_size=2, stride=2),  # Output shape: (16, 48, 48), RF: 6x6
 
-            ResidualBlock(32, 64),  # Output shape: (64, 48, 48), RF: 10x10
-            nn.MaxPool2d(kernel_size=2, stride=2),  # Output shape: (64, 24, 24), RF: 20x20
+            ResidualBlock(16, 32),  # Output shape: (32, 48, 48), RF: 10x10
+            nn.MaxPool2d(kernel_size=2, stride=2),  # Output shape: (32, 24, 24), RF: 20x20
 
-            ResidualBlock(64, 128),  # Output shape: (128, 24, 24), RF: 24x24
-            nn.MaxPool2d(kernel_size=2, stride=2),  # Output shape: (128, 12, 12), RF: 48x48
+            ResidualBlock(32, 64),  # Output shape: (64, 24, 24), RF: 24x24
+            nn.MaxPool2d(kernel_size=2, stride=2),  # Output shape: (64, 12, 12), RF: 48x48
 
-            ResidualBlock(128, 256),  # Output shape: (256, 12, 12), RF: 52x52
-            nn.MaxPool2d(kernel_size=2, stride=2),  # Output shape: (256, 6, 6), RF: 104x104
-
-            ResidualBlock(256, 512),  # Output shape: (512, 6, 6), RF: 108x108
-            nn.MaxPool2d(kernel_size=2, stride=2),  # Output shape: (512, 3, 3), RF: 216x216
+            ResidualBlock(64, 128),  # Output shape: (128, 12, 12), RF: 52x52
+            nn.MaxPool2d(kernel_size=2, stride=2),  # Output shape: (128, 6, 6), RF: 104x104
 
             nn.Flatten(),
         )
