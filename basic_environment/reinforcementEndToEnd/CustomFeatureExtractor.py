@@ -14,7 +14,7 @@ class CustomFeatureExtractor(BaseFeaturesExtractor):
         self.cnn = nn.Sequential(
             # nn.Conv2d(12, 32, kernel_size=2, stride=1, padding=1),
 
-            # input shape: 48x48x12
+            # input shape: 48x48x8
             nn.Conv2d(observation_space.shape[0], 32, kernel_size=3, stride=1, padding=1),
             # receptive field: 3x3
             nn.ReLU(),
