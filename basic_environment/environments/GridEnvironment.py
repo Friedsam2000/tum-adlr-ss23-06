@@ -51,28 +51,6 @@ class GridEnvironment(gymnasium.Env):
 
         return self._getObservation(), {}
 
-    def _move_obstacles(self):
-        if not self.static:
-            for obstacle in self.obstacles:
-                obstacle.move(self.grid_size)
-
-    def _spawn_obstacles(self):
-        shapes = [np.array([[1, 1], [1, 0]]), np.array([[1]]), np.array([[1, 1, 1, 1]]), np.array([[1], [1], [1], [1]]),
-                  np.array([[1, 1], [1, 1]]), np.array([[1, 0, 1], [0, 1, 0], [1, 0, 1]]),
-                  np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]])]
-        self.obstacles = []
-        num_obstacles = self.num_obstacles
-        for _ in range(num_obstacles):
-            shape = random.choice(shapes)
-            obstacle_positions = self._generate_obstacle_block(shape)
-            is_moving = not self.static and not any(
-                abs(pos[0] - self.agent_position[0]) < 2 and abs(pos[1] - self.agent_position[1]) < 3
-                for pos in obstacle_positions
-            )
-            direction = np.random.choice([0, 1, 2, 3]) if is_moving else None
-            self.obstacles.append(Obstacle(obstacle_positions, shape, is_moving, direction))
-        self.obstacle_positions = [position for obstacle in self.obstacles for position in obstacle.positions]
-
     def step(self, action):
         self.steps += 1
 
@@ -101,9 +79,6 @@ class GridEnvironment(gymnasium.Env):
         # Evaluate the reward if the agent did not reach the goal or a timeout or hit an obstacle
         return self._getObservation(), self._evaluate_reward(), False, False, {}
 
-    def close(self):
-        cv2.destroyAllWindows()
-
     def getImg(self):
         # Create a base image to represent the grid with the dimensions of img_size
         base_image = np.zeros((self.img_size[0], self.img_size[1]), dtype=np.uint8)  # Greyscale by default
@@ -124,6 +99,33 @@ class GridEnvironment(gymnasium.Env):
 
         # Convert the image to add an axis for stacking as greyscale
         return base_image[:, :, np.newaxis]
+
+    def render(self, mode='human'):
+        # Get the last frame from the deque
+        img = self.getImg().copy()[:, :, 0]  # Take only the first channel as it's greyscale
+
+        # Convert greyscale to BGR for display
+        display_img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+
+        # Apply colors based on the intensity in the greyscale image:
+        # Obstacles in red, goal in green, agent in blue
+        display_img[img == 50] = [0, 0, 255]  # Red
+        display_img[img == 150] = [0, 255, 0]  # Green
+        display_img[img == 200] = [255, 0, 0]  # Blue
+
+        # Resize the image for better visualization if necessary
+        if self.render_size != self.img_size:
+            display_img = cv2.resize(display_img, self.render_size, interpolation=cv2.INTER_NEAREST)
+
+        # Display the image
+        cv2.imshow('GridEnvironment', display_img)
+        cv2.waitKey(1)  # Use a minimal delay to keep the window responsive
+
+    def close(self):
+        cv2.destroyAllWindows()
+
+
+
 
     def _getObservation(self):
         # Generate a new frame
@@ -248,23 +250,24 @@ class GridEnvironment(gymnasium.Env):
         # print("Goal is reachable")
         return check_goal_reachable
 
-    def render(self, mode='human'):
-        # Get the last frame from the deque
-        img = self.getImg().copy()[:, :, 0]  # Take only the first channel as it's greyscale
+    def _move_obstacles(self):
+        if not self.static:
+            for obstacle in self.obstacles:
+                obstacle.move(self.grid_size)
 
-        # Convert greyscale to BGR for display
-        display_img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
-
-        # Apply colors based on the intensity in the greyscale image:
-        # Obstacles in red, goal in green, agent in blue
-        display_img[img == 50] = [0, 0, 255]  # Red
-        display_img[img == 150] = [0, 255, 0]  # Green
-        display_img[img == 200] = [255, 0, 0]  # Blue
-
-        # Resize the image for better visualization if necessary
-        if self.render_size != self.img_size:
-            display_img = cv2.resize(display_img, self.render_size, interpolation=cv2.INTER_NEAREST)
-
-        # Display the image
-        cv2.imshow('GridEnvironment', display_img)
-        cv2.waitKey(1)  # Use a minimal delay to keep the window responsive
+    def _spawn_obstacles(self):
+        shapes = [np.array([[1, 1], [1, 0]]), np.array([[1]]), np.array([[1, 1, 1, 1]]), np.array([[1], [1], [1], [1]]),
+                  np.array([[1, 1], [1, 1]]), np.array([[1, 0, 1], [0, 1, 0], [1, 0, 1]]),
+                  np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]])]
+        self.obstacles = []
+        num_obstacles = self.num_obstacles
+        for _ in range(num_obstacles):
+            shape = random.choice(shapes)
+            obstacle_positions = self._generate_obstacle_block(shape)
+            is_moving = not self.static and not any(
+                abs(pos[0] - self.agent_position[0]) < 2 and abs(pos[1] - self.agent_position[1]) < 3
+                for pos in obstacle_positions
+            )
+            direction = np.random.choice([0, 1, 2, 3]) if is_moving else None
+            self.obstacles.append(Obstacle(obstacle_positions, shape, is_moving, direction))
+        self.obstacle_positions = [position for obstacle in self.obstacles for position in obstacle.positions]
