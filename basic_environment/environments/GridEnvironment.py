@@ -7,6 +7,7 @@ from utility.CheckGoalReachable import a_star_search
 from .Obstacle import Obstacle
 import random
 
+
 class GridEnvironment(gymnasium.Env):
     """Custom Environment that follows gym interface, now with static obstacle control"""
     metadata = {'render.modes': ['human']}
@@ -14,7 +15,7 @@ class GridEnvironment(gymnasium.Env):
 
     def __init__(self, grid_size=(24, 24), img_size=(96, 96), render_size=(480, 480), num_last_agent_pos=0,
                  draw_last_agent_pos_in_obs=False, num_frames_to_stack=2,
-                 num_obstacles=9, size_grid_frame_info=0, static=True):
+                 num_obstacles=9, static=True):
         super().__init__()
         self.static = static
         self.num_frames_to_stack = num_frames_to_stack
@@ -22,7 +23,6 @@ class GridEnvironment(gymnasium.Env):
         self._assert_sizes(grid_size, img_size, render_size)
         self.draw_last_agent_pos_in_obs = draw_last_agent_pos_in_obs
         self.num_obstacles = num_obstacles
-        self.size_grid_frame_info = size_grid_frame_info
         self.num_last_agent_pos = num_last_agent_pos
         self.grid_size = grid_size
         self.img_size = img_size
@@ -73,8 +73,6 @@ class GridEnvironment(gymnasium.Env):
             self.obstacles.append(Obstacle(obstacle_positions, shape, is_moving, direction))
         self.obstacle_positions = [position for obstacle in self.obstacles for position in obstacle.positions]
 
-
-
     def step(self, action):
         self.steps += 1
 
@@ -102,8 +100,6 @@ class GridEnvironment(gymnasium.Env):
 
         # Evaluate the reward if the agent did not reach the goal or a timeout or hit an obstacle
         return self._getObservation(), self._evaluate_reward(), False, False, {}
-
-
 
     def close(self):
         cv2.destroyAllWindows()
@@ -251,41 +247,6 @@ class GridEnvironment(gymnasium.Env):
         # if check_goal_reachable:
         # print("Goal is reachable")
         return check_goal_reachable
-
-    def get_current_frame_info(self):
-        agent_pos = self.agent_position
-        goal_pos = self.goal_position
-
-        # Get neighboring cells
-        neighbors_content = self.get_neighboring_cells_content(agent_pos)
-
-        return {
-            "agent_position": agent_pos,
-            "goal_position": goal_pos,
-            "neighboring_cells_content": neighbors_content
-        }
-
-    def get_neighboring_cells_content(self, position):
-
-        distance = (self.size_grid_frame_info-1) // 2
-
-
-        neighbors_content = [[0 for _ in range(2 * distance + 1)] for _ in
-                             range(2 * distance + 1)]  # Initialize with 0 for 'no_obstacle'
-
-        # Pre-calculate obstacle positions
-        obstacle_positions = {(pos[0], pos[1]) for obstacle in self.obstacles for pos in obstacle.positions}
-
-        for dx in range(-distance, distance + 1):
-            for dy in range(-distance, distance + 1):
-                x, y = position[0] + dx, position[1] + dy
-                if 0 <= x < self.grid_size[0] and 0 <= y < self.grid_size[1]:  # Check bounds
-                    # Check if the current cell corresponds to any obstacle's position
-                    content = 1 if (x, y) in obstacle_positions else 0  # 'obstacle' if present else 'no_obstacle'
-                    # Update the corresponding cell in the neighbors_content grid
-                    neighbors_content[dx + distance][dy + distance] = content
-
-        return neighbors_content
 
     def render(self, mode='human'):
         # Get the last frame from the deque
