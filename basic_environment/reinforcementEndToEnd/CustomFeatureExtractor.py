@@ -5,7 +5,7 @@ import torch
 
 
 class CustomFeatureExtractor(BaseFeaturesExtractor):
-    def __init__(self, observation_space: gym.spaces.Box, features_dim: int = 64):
+    def __init__(self, observation_space: gym.spaces.Box, features_dim: int = 128):
         super(CustomFeatureExtractor, self).__init__(observation_space, features_dim)
 
 
@@ -15,47 +15,48 @@ class CustomFeatureExtractor(BaseFeaturesExtractor):
             # nn.Conv2d(12, 32, kernel_size=2, stride=1, padding=1),
 
             # input shape: 216x216x2
-            nn.Conv2d(observation_space.shape[0], 32, kernel_size=3, stride=1, padding=1),
+            nn.Conv2d(observation_space.shape[0], 8, kernel_size=3, stride=1, padding=1),
             # receptive field: 3x3
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
             # receptive field: 6x6
 
-            # input shape: 108x108x32
-            nn.Conv2d(32, 64, kernel_size=3, stride=1, padding=1),
+            # input shape: 108x108x8
+            nn.Conv2d(8, 16, kernel_size=3, stride=1, padding=1),
             # receptive field: 8x8
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
             # receptive field: 16x16
 
-            # input shape: 54x54x64
-            nn.Conv2d(64, 128, kernel_size=3, stride=1, padding=1),
+            # input shape: 54x54x16
+            nn.Conv2d(16, 32, kernel_size=3, stride=1, padding=1),
             # receptive field: 18x18
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
             # receptive field: 36x36
 
-            # input shape: 27x27x128
-            nn.Conv2d(128, 256, kernel_size=3, stride=1, padding=1),
+            # input shape: 27x27x32
+            nn.Conv2d(32, 64, kernel_size=3, stride=1, padding=1),
             # receptive field: 38x38
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
             # receptive field: 76x76
 
-            # input shape: 13x13x256
-            nn.Conv2d(256, 512, kernel_size=3, stride=1, padding=1),
+            # input shape: 13x13x64
+            nn.Conv2d(64, 128, kernel_size=3, stride=1, padding=1),
             # receptive field: 78x78
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
             # receptive field: 156x156
 
-            # input shape: 6x6x512
-            nn.Conv2d(512, 1024, kernel_size=3, stride=1, padding=1),
+            # input shape: 6x6x128
+            nn.Conv2d(128, 256, kernel_size=3, stride=1, padding=1),
             # receptive field: 158x158
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=2, stride=2),
             # receptive field: 316x316
 
+            # input shape: 3x3x256
             nn.Flatten(),
         )
 
