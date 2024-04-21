@@ -11,12 +11,25 @@ class ResidualBlock(nn.Module):
         self.conv2 = nn.Conv2d(out_channels, out_channels, kernel_size=3, padding=1, bias=False)
         self.gelu2 = nn.GELU()
 
+        # Optional matching layer for the residual connection
+        if in_channels != out_channels:
+            self.downsample = nn.Sequential(
+                nn.Conv2d(in_channels, out_channels, kernel_size=1, stride=1, padding=0, bias=False),
+            )
+        else:
+            self.downsample = None
+
     def forward(self, x):
+        identity = x
         output = self.conv1(x)
         output = self.gelu1(output)
         output = self.conv2(output)
         output = self.gelu2(output)
-        output = output + x  # Add the input x directly to the output of the conv layers
+
+        if self.downsample is not None:
+            identity = self.downsample(identity)
+
+        output = output + identity  # Add the adjusted input to the output of the conv layers
         output = self.gelu2(output)  # Apply GELU after the addition
         return output
 
@@ -53,3 +66,4 @@ class CustomFeatureExtractor(BaseFeaturesExtractor):
 
     def forward(self, observations: torch.Tensor) -> torch.Tensor:
         return self.linear(self.cnn(observations))
+
