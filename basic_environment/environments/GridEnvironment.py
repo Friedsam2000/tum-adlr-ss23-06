@@ -15,7 +15,7 @@ class GridEnvironment(gymnasium.Env):
 
     def __init__(self, grid_size=(24, 24), img_size=(96, 96), render_size=(480, 480), num_last_agent_pos=0,
                  draw_last_agent_pos_in_obs=False, num_frames_to_stack=4,
-                 num_obstacles=9, static=True):
+                 num_obstacles=9, static=False):
         super().__init__()
         self.static = static
         self.num_frames_to_stack = num_frames_to_stack
@@ -252,6 +252,8 @@ class GridEnvironment(gymnasium.Env):
         if not self.static:
             for obstacle in self.obstacles:
                 obstacle.move(self.grid_size)
+            # Update global obstacle positions list after moving
+            self.obstacle_positions = [pos for obstacle in self.obstacles for pos in obstacle.positions]
 
     def _spawn_obstacles(self):
         shapes = [np.array([[1, 1], [1, 0]]), np.array([[1]]), np.array([[1, 1, 1, 1]]), np.array([[1], [1], [1], [1]]),
