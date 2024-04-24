@@ -8,7 +8,6 @@ from google.cloud import storage
 from stable_baselines3 import PPO
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecMonitor
 from environments.GridEnvironment import GridEnvironment
-import subprocess
 
 sys.path.append("..")
 
@@ -45,7 +44,6 @@ def download_from_gcs(blob, destination_file, max_retries=5, timeout=300):
     raise Exception(f"All retries failed for downloading {destination_file}.")
 
 def get_latest_model_file(bucket, model_directory):
-    """ Fetch the latest model file based on the highest timestep from the bucket directory. """
     blobs = bucket.list_blobs(prefix=model_directory)
     model_files = [blob.name for blob in blobs if blob.name.endswith('.zip')]
     if not model_files:
@@ -78,7 +76,7 @@ if __name__ == "__main__":
     env = VecMonitor(env)
 
     policy_kwargs = dict(features_extractor_class=CustomFeatureExtractor, activation_fn=torch.nn.GELU)
-    model = PPO.load(f"{model_dir}/{local_filename}", env=env, policy_kwargs=policy_kwargs, tensorboard_log="logs", device=device)
+    model = PPO.load(f"{model_dir}/{local_filename}", env=env, policy_kwargs=policy_kwargs, tensorboard_log=f"logs/{model_name}", device=device)
 
     TIMESTEPS_PER_SAVE = 50000
     MAX_TIMESTEPS = 100000000
@@ -102,5 +100,5 @@ if __name__ == "__main__":
         logs = os.listdir(f"logs/{model_name}")
         logs.sort(key=lambda f: int(''.join(filter(str.isdigit, f))))
         latest_log = logs[-1]
-        blob = bucket.blob(f"{model_directory}/logs/{latest_log}")
+        blob = bucket.blob(f"basic_environment/reinforcementEndToEnd/logs/{model_name}/{latest_log}")
         upload_to_gcs(blob, f"logs/{model_name}/{latest_log}")
