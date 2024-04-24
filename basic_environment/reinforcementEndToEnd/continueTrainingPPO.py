@@ -2,6 +2,7 @@ import numpy as np
 from CustomFeatureExtractor import CustomFeatureExtractor
 import sys
 import os
+import shutil
 import torch
 import time
 from google.cloud import storage
@@ -66,8 +67,7 @@ if __name__ == "__main__":
     model_blob = bucket.blob(remote_filename)
 
     model_dir = f"models/{model_name}"
-    if not os.path.exists(model_dir):
-        os.makedirs(model_dir)
+    os.makedirs(model_dir, exist_ok=True)
 
     download_from_gcs(model_blob, f"{model_dir}/{local_filename}")
 
@@ -76,8 +76,16 @@ if __name__ == "__main__":
     env = VecMonitor(env)
 
     log_dir = f"logs/{model_name}"
-    if not os.path.exists(log_dir):
-        os.makedirs(log_dir)
+    old_log_dir = f"{log_dir}_old"
+    if os.path.exists(log_dir):
+        os.rename(log_dir, old_log_dir)
+    os.makedirs(log_dir, exist_ok=True)
+
+    # Copy old log files to the new directory
+    if os.path.exists(old_log_dir):
+        for file_name in os.listdir(old_log_dir):
+            shutil.copy2(os.path.join(old_log_dir, file_name), log_dir)
+        shutil.rmtree(old_log_dir)  # Remove the old directory after copying
 
     policy_kwargs = dict(features_extractor_class=CustomFeatureExtractor, activation_fn=torch.nn.GELU)
     model = PPO.load(f"{model_dir}/{local_filename}", env=env, policy_kwargs=policy_kwargs, tensorboard_log=log_dir, device=device)
@@ -87,7 +95,7 @@ if __name__ == "__main__":
     best_reward = -np.inf
 
     while model.num_timesteps < MAX_TIMESTEPS:
-        model.learn(total_timesteps=TIMESTEPS_PER_SAVE, reset_num_timesteps=False, tb_log_name=model_name)
+        model.learn(total_timesteps=TIMESTEPS_PER_SAVE, reset_num_timesteps=False, tb_log_name="")
         reward_mean = np.mean([ep['r'] for ep in list(model.ep_info_buffer)[-100:]])
 
         if reward_mean > best_reward:
