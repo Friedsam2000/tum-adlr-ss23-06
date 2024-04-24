@@ -75,8 +75,12 @@ if __name__ == "__main__":
     env = SubprocVecEnv([make_env(i) for i in range(num_cpu)])
     env = VecMonitor(env)
 
+    log_dir = f"logs/{model_name}"
+    if not os.path.exists(log_dir):
+        os.makedirs(log_dir)
+
     policy_kwargs = dict(features_extractor_class=CustomFeatureExtractor, activation_fn=torch.nn.GELU)
-    model = PPO.load(f"{model_dir}/{local_filename}", env=env, policy_kwargs=policy_kwargs, tensorboard_log=f"logs/{model_name}", device=device)
+    model = PPO.load(f"{model_dir}/{local_filename}", env=env, policy_kwargs=policy_kwargs, tensorboard_log=log_dir, device=device)
 
     TIMESTEPS_PER_SAVE = 50000
     MAX_TIMESTEPS = 100000000
@@ -97,8 +101,7 @@ if __name__ == "__main__":
 
             os.remove(model_path)  # Optionally delete the model locally after upload
 
-        logs = os.listdir(f"logs/{model_name}")
-        logs.sort(key=lambda f: int(''.join(filter(str.isdigit, f))))
-        latest_log = logs[-1]
+        # Update log uploads to be consistent
+        latest_log = next(os.walk(log_dir))[2][0]  # Assumes there's at least one log file
         blob = bucket.blob(f"basic_environment/reinforcementEndToEnd/logs/{model_name}/{latest_log}")
-        upload_to_gcs(blob, f"logs/{model_name}/{latest_log}")
+        upload_to_gcs(blob, f"{log_dir}/{latest_log}")
