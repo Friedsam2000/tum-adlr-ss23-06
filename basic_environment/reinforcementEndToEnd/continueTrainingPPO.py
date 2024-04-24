@@ -76,15 +76,16 @@ if __name__ == "__main__":
     env = VecMonitor(env)
 
     log_dir = f"logs/{model_name}"
-    backup_log_dir = f"{log_dir}_old"
+    old_log_dir = f"{log_dir}_old"
     if os.path.exists(log_dir):
-        if os.path.exists(backup_log_dir):
-            shutil.rmtree(backup_log_dir)  # Remove old backup if it exists
-        os.rename(log_dir, backup_log_dir)  # Rename the existing directory to old
+        if os.path.exists(old_log_dir):
+            shutil.rmtree(old_log_dir)
+        os.rename(log_dir, old_log_dir)
     os.makedirs(log_dir, exist_ok=True)
 
     policy_kwargs = dict(features_extractor_class=CustomFeatureExtractor, activation_fn=torch.nn.GELU)
     model = PPO.load(f"{model_dir}/{local_filename}", env=env, policy_kwargs=policy_kwargs, tensorboard_log=log_dir, device=device)
+    model.set_logger(model.logger)
 
     TIMESTEPS_PER_SAVE = 50000
     MAX_TIMESTEPS = 100000000
